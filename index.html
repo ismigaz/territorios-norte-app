@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f5f8f5">
+  <title>Territorios Norte · Cúcuta</title>
+  <link rel="icon" href="./marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/leaflet.js"></script>
+  <script defer src="./vendor/polygon-clipping.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="identity">
+      <img src="./marca.svg" alt="" width="42" height="42">
+      <div><b>Territorios Norte</b><span>Cúcuta, Norte de Santander</span></div>
+    </div>
+    <nav class="mobile-tabs" aria-label="Vista" data-requires-map hidden>
+      <button type="button" id="tab-map" class="tab selected" aria-pressed="true" data-icon="map">Mapa</button>
+      <button type="button" id="tab-list" class="tab" aria-pressed="false" data-icon="layers">Barrios</button>
+    </nav>
+    <span class="privacy" data-icon="file-text">Datos en este navegador</span>
+  </header>
+
+  <section class="backup-panel" id="backup-panel" aria-labelledby="backup-title">
+    <div>
+      <h2 id="backup-title">Respaldo del mapa</h2>
+      <p id="backup-caption">Importa el respaldo que te compartieron para cargar el mapa, las campañas y las salidas.</p>
+    </div>
+    <div class="backup-actions">
+      <button type="button" id="backup-import" class="button primary">Importar respaldo</button>
+      <button type="button" id="backup-export" class="button" data-icon="download" hidden>Exportar respaldo</button>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    </div>
+    <p id="backup-status" role="status"></p>
+  </section>
+
+  <section class="campaign-shell" aria-label="Campañas y registros" data-requires-map hidden>
+    <div class="campaign-bar">
+      <div class="campaign-selection">
+        <label for="campaign-select">Campaña</label>
+        <select id="campaign-select" aria-describedby="campaign-period" disabled><option value="">Cargando…</option></select>
+        <button type="button" class="button campaign-add" id="campaign-add" data-icon="plus" disabled>Nueva campaña</button>
+        <span id="campaign-period" class="campaign-period"></span>
+      </div>
+      <div class="campaign-actions">
+        <button type="button" class="button" id="block-link-start" data-icon="link" disabled>Compartir cuadras</button>
+        <button type="button" class="button" id="campaign-share" data-icon="share" disabled>Reporte</button>
+        <button type="button" class="button" id="record-history" data-icon="file-text" disabled>Registros</button>
+        <button type="button" class="button primary" id="record-start" data-icon="check" disabled>Registrar salida</button>
+      </div>
+    </div>
+    <div class="record-tray" id="record-tray" hidden>
+      <div>
+        <strong id="record-count" aria-live="polite">0 cuadras seleccionadas</strong>
+        <p id="selection-help">Elige una o varias cuadras en el mapa o en Barrios.</p>
+      </div>
+      <div class="record-actions">
+        <button type="button" class="button" id="map-expand" aria-expanded="false" aria-controls="map-frame" data-icon="maximize"><span id="map-expand-label">Ampliar mapa</span></button>
+        <button type="button" class="button" id="record-cancel">Cancelar</button>
+        <button type="button" class="button primary" id="record-continue" data-icon="check" disabled><span id="selection-continue-label">Continuar</span></button>
+      </div>
+    </div>
+    <section id="block-link-banner" aria-labelledby="block-link-heading" class="block-link-banner" hidden>
+      <div>
+        <h2 id="block-link-heading">Cuadras del enlace</h2>
+        <p id="block-link-summary"></p>
+      </div>
+      <div class="record-actions">
+        <button type="button" class="button" id="block-link-focus" data-icon="maximize">Ver cuadras</button>
+        <button type="button" class="button" id="block-link-clear">Quitar resaltado</button>
+      </div>
+    </section>
+  </section>
+
+  <main class="workspace" data-requires-map hidden>
+    <aside class="sidebar" aria-label="Barrios y cuadras">
+      <section class="coverage" aria-labelledby="coverage-title">
+        <div class="coverage-top">
+          <span class="coverage-icon" data-icon="circle-check"></span>
+          <h2 id="coverage-title">Cobertura</h2>
+          <strong id="percent">—</strong>
+        </div>
+        <p id="coverage-count">Cargando cuadras…</p>
+        <div class="track" id="progress" role="progressbar" aria-label="Cobertura de cuadras" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      </section>
+      <section class="catalog" aria-labelledby="catalog-title">
+        <div class="catalog-head"><h2 id="catalog-title">Barrios</h2><span id="district-count"></span></div>
+        <label class="search" data-icon="search">
+          <span class="sr-only">Buscar barrios o cuadras</span>
+          <input id="search" type="search" placeholder="Buscar barrio o cuadra" autocomplete="off">
+        </label>
+        <div id="list" class="entries" aria-live="polite"></div>
+      </section>
+      <footer class="sidebar-foot" data-icon="file-text">Plano de referencia · Norte 2024</footer>
+    </aside>
+
+    <section class="map-panel" aria-labelledby="map-title">
+      <div class="map-heading">
+        <div><h1 id="map-title">Mapa de territorios</h1><p>Selecciona un barrio o una cuadra para ver sus detalles.</p></div>
+        <div class="map-actions">
+          <button id="filter" class="button" popovertarget="filter-menu" type="button" data-icon="list-filter">Filtros</button>
+          <button id="new" class="button" popovertarget="new-menu" type="button" data-icon="plus"><span>Dibujar<span class="draw-suffix"> área</span></span></button>
+        </div>
+        <div id="filter-menu" class="popover" popover>
+          <p>Estado de las cuadras</p>
+          <label><input type="radio" name="coverage-filter" value="all" checked> Todas</label>
+          <label><input type="radio" name="coverage-filter" value="pending"> Pendientes</label>
+          <label><input type="radio" name="coverage-filter" value="covered"> Abarcadas</label>
+          <hr>
+          <label><input id="show-districts" type="checkbox" checked> Mostrar nombres de barrios</label>
+        </div>
+        <div id="new-menu" class="popover" popover>
+          <button id="new-district" type="button" data-icon="pentagon">Nuevo barrio</button>
+          <button id="new-block" type="button" data-icon="square-dashed">Nueva cuadra</button>
+        </div>
+      </div>
+      <div id="map-frame" class="map-frame">
+        <div id="map" aria-label="Plano interactivo. Usa las flechas para mover el mapa y los botones para cambiar el zoom."></div>
+        <div id="map-label" class="map-label" data-icon="map-pin">Zona asignada · Norte</div>
+        <div class="map-controls" aria-label="Controles del mapa">
+          <div class="control-stack">
+            <button type="button" id="zoom-in" title="Acercar" aria-label="Acercar" data-icon="plus"></button>
+            <button type="button" id="zoom-out" title="Alejar" aria-label="Alejar" data-icon="minus"></button>
+          </div>
+          <button type="button" id="fit" title="Ver zona completa" aria-label="Ver zona completa" data-icon="maximize"></button>
+        </div>
+        <section id="draw-tray" class="draw-tray" aria-label="Edición de límite" hidden>
+          <div class="draw-copy">
+            <b id="draw-title"></b><p id="draw-help"></p><p id="draw-error" role="alert" hidden></p>
+          </div>
+          <div class="draw-actions">
+            <button type="button" id="draw-cancel" class="button">Cancelar</button>
+            <button type="button" id="undo" class="button" title="Deshacer último cambio" aria-label="Deshacer último cambio" data-icon="undo"></button>
+            <button type="button" id="draw-done" class="button primary" data-icon="check">Continuar</button>
+          </div>
+        </section>
+        <section id="inspector" class="inspector" aria-label="Detalles de la selección" hidden></section>
+        <div id="load-error" class="map-notice" hidden><p>El mapa no pudo cargarse.</p><button class="button" type="button" id="reload">Reintentar</button></div>
+      </div>
+      <footer class="map-footer" aria-label="Leyenda">
+        <div class="legend">
+          <span><i class="legend-pending"></i>Pendiente</span>
+          <span><i class="legend-done"></i>Abarcada</span>
+          <span><i class="legend-gray"></i>Comercial o no residencial</span>
+        </div>
+        <div class="sync" id="sync" role="status" data-icon="check">Cargando datos…</div>
+      </footer>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span class="sr-only">Versión </span><span id="site-version">v4.3.0 local</span>
+  </footer>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form">
+      <div class="dialog-head">
+        <h2 id="editor-title"></h2>
+        <button type="button" class="icon-button" id="editor-close" aria-label="Cerrar" data-icon="x"></button>
+      </div>
+      <label class="field" for="edit-name">Nombre<input id="edit-name" name="name" maxlength="90" required></label>
+      <label class="field" id="district-field" for="edit-district">Barrio<select name="district" id="edit-district"></select></label>
+      <fieldset id="color-field"><legend>Color del barrio</legend><div id="swatches" class="swatches"></div></fieldset>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="editor-cancel">Cancelar</button>
+        <button type="submit" class="button primary" data-icon="check">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="campaign-dialog" aria-labelledby="campaign-title">
+    <form id="campaign-form">
+      <div class="dialog-head">
+        <h2 id="campaign-title">Nueva campaña</h2>
+        <button type="button" class="icon-button" data-close="campaign-dialog" data-icon="x" aria-label="Cerrar"></button>
+      </div>
+      <label class="field" for="campaign-name">Nombre<input id="campaign-name" maxlength="90" required></label>
+      <div class="date-fields">
+        <label class="field" for="campaign-from">Inicio<input id="campaign-from" type="date" required></label>
+        <label class="field" for="campaign-to">Fin (opcional)<input id="campaign-to" type="date"></label>
+      </div>
+      <p id="campaign-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close="campaign-dialog">Cancelar</button>
+        <button type="submit" class="button primary" data-icon="check">Crear campaña</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="record-dialog" aria-labelledby="record-title">
+    <form id="record-form">
+      <div class="dialog-head">
+        <h2 id="record-title">Registrar salida</h2>
+        <button type="button" class="icon-button" data-close="record-dialog" data-icon="x" aria-label="Cerrar"></button>
+      </div>
+      <p id="record-campaign" class="dialog-context"></p>
+      <label class="field" for="record-date">Fecha de la salida<input id="record-date" type="date" required></label>
+      <label class="field" for="record-shift">Turno
+        <select id="record-shift" required>
+          <option value="">Selecciona AM o PM</option>
+          <option value="AM">AM</option>
+          <option value="PM">PM</option>
+        </select>
+      </label>
+      <label class="field" for="record-participant">Quién predicó (opcional)<input id="record-participant" maxlength="90"></label>
+      <div class="record-preview">
+        <b id="record-preview-count"></b>
+        <p id="record-preview-blocks"></p>
+      </div>
+      <p id="record-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close="record-dialog">Volver</button>
+        <button type="submit" class="button primary" data-icon="check">Guardar salida</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-head">
+      <h2 id="history-title">Registros de salidas</h2>
+      <button type="button" class="icon-button" data-close="history-dialog" data-icon="x" aria-label="Cerrar"></button>
+    </div>
+    <p id="history-campaign" class="dialog-context"></p>
+    <p id="history-message" class="history-message" role="status" hidden></p>
+    <ol id="history-list" class="history-list"></ol>
+    <button type="button" id="history-more" class="button" hidden>Cargar más</button>
+  </dialog>
+
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head">
+      <h2 id="share-title"></h2>
+      <button type="button" class="icon-button" data-close="share-dialog" data-icon="x" aria-label="Cerrar"></button>
+    </div>
+    <p id="share-context" class="dialog-context"></p>
+    <label class="field" id="share-scope-field" for="share-scope" hidden>Contenido del reporte
+      <select id="share-scope">
+        <option value="complete">Faltantes y abarcadas</option>
+        <option value="pending">Solo faltantes</option>
+        <option value="covered">Solo abarcadas</option>
+      </select>
+    </label>
+    <label class="field" id="share-preview" for="share-message" hidden><span id="share-preview-label">Mensaje</span>
+      <textarea id="share-message" rows="9" readonly spellcheck="false"></textarea>
+    </label>
+    <p id="share-status" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button" id="share-retry" hidden>Reintentar</button>
+      <button type="button" class="button" id="share-download" data-icon="download" hidden>Descargar .txt</button>
+      <button type="button" class="button primary" id="share-copy" data-icon="copy"><span id="share-copy-label">Copiar mensaje</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="confirm-title">Eliminar del mapa</h2></div>
+      <p id="confirm-copy"></p>
+      <div class="dialog-actions"><button class="button" value="cancel">Cancelar</button><button class="button danger" value="delete">Eliminar</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
