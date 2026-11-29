@@ -40,7 +40,7 @@ function period(campaign) {
     `Desde el ${formatDate(campaign.startsOn)}`;
 }
 
-function completionDate(campaign) {
+function completionDate(campaign, blocks) {
   if (!campaign || campaign.id === legacy.id) return '';
   const allBlocks = new Set(blocks().map(block => block.id));
   if (!allBlocks.size) return '';
@@ -99,7 +99,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
       name.textContent = campaign.name;
       const date = document.createElement('span');
       date.className = 'campaign-option-date';
-      const completedOn = completionDate(campaign);
+      const completedOn = completionDate(campaign, blocks);
       date.textContent = campaign.id === legacy.id ? 'Sin fechas registradas' :
         `Inicio ${compactDate(campaign.startsOn)}${completedOn ? ` · Fin ${compactDate(completedOn)}` : ''}`;
       copy.append(name, date);
@@ -123,7 +123,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     const buttonLock = !loaded || Boolean(draft) || mapBusy();
     $('campaign-current-name').textContent = current()?.name ?? (loaded ? 'Sin campañas' : problem ? 'Sin datos' : 'Cargando…');
     select.setAttribute('aria-label', current() ? `Campaña: ${current().name}` : 'Seleccionar campaña');
-    select.disabled = buttonLock || !choices().length;
+    select.disabled = buttonLock;
     const description = $('campaign-period');
     description.textContent = problem || period(campaign);
     description.classList.toggle('campaign-problem', Boolean(problem));

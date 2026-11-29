@@ -1,5 +1,5 @@
-import { icon } from './icons.js';
-import { setupCampaigns } from './campaigns.js';
+import { icon } from './icons.js?v=4.9.1';
+import { setupCampaigns } from './campaigns.js?v=4.9.1';
 import { buildBlockLink, readBlockLink } from './block-links.js';
 import { area, containsPoint, isSimple, outsideArea } from './geometry.js';
 import { setupBackup } from './backup.js';
