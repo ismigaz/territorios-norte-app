@@ -248,7 +248,15 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     }), saved);
   }
 
-  $('record-start').addEventListener('click', () => start(selectedBlockIds()));
+  $('record-start').addEventListener('click', () => {
+    const ids = selectedBlockIds();
+    if (!ids.length) {
+      toast('Selecciona una o varias cuadras antes de registrar la salida.');
+      return;
+    }
+    start(ids);
+    review();
+  });
   function review() {
     if (!draft?.ids.size) return;
     $('record-campaign').textContent = `${draft.campaign.name} · ${period(draft.campaign)}`;
@@ -261,12 +269,14 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     $('record-preview-blocks').textContent = blocks().filter(block => draft.ids.has(block.id)).map(block => block.name).join(', ');
     alertBox('record-error');
     $('record-dialog').showModal();
+    update();
   }
   $('record-dialog').addEventListener('close', () => {
     if (!draft) return;
     draft.day = $('record-date').value;
     draft.shift = $('record-shift').value;
     draft.participant = $('record-participant').value;
+    stop();
   });
   $('record-date').addEventListener('change', () => {
     $('record-shift').value = suggestedShift($('record-date').value);

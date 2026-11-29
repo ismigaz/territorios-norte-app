@@ -31,11 +31,12 @@
           <span id="campaign-period" class="campaign-period"></span>
           <span id="selection-count" class="selection-count" aria-live="polite"></span>
         </div>
-        <div class="campaign-actions" aria-label="Acciones de campaña">
-          <button type="button" class="icon-button" id="block-link-start" data-icon="share" disabled aria-label="Compartir cuadras seleccionadas" title="Compartir cuadras"></button>
-          <button type="button" class="icon-button" id="campaign-share" data-icon="megaphone" disabled aria-label="Reporte de campaña" title="Reporte"></button>
-          <button type="button" class="icon-button" id="record-history" data-icon="file-text" disabled aria-label="Registros de salidas" title="Registros"></button>
-          <button type="button" class="icon-button primary" id="record-start" data-icon="footprints" disabled aria-label="Registrar salida" title="Registrar salida"></button>
+        <button type="button" class="icon-button campaign-menu-trigger" id="campaign-menu-trigger" popovertarget="campaign-actions" aria-label="Acciones de campaña" title="Acciones de campaña" aria-expanded="false" data-icon="menu" hidden></button>
+        <div class="campaign-actions" id="campaign-actions" aria-label="Acciones de campaña">
+          <button type="button" class="icon-button" id="block-link-start" data-icon="share" disabled aria-label="Compartir cuadras seleccionadas" title="Compartir cuadras"><span class="action-label">Compartir cuadras</span></button>
+          <button type="button" class="icon-button" id="campaign-share" data-icon="megaphone" disabled aria-label="Reporte de campaña" title="Reporte"><span class="action-label">Reporte</span></button>
+          <button type="button" class="icon-button" id="record-history" data-icon="file-text" disabled aria-label="Registros de salidas" title="Registros"><span class="action-label">Registros</span></button>
+          <button type="button" class="icon-button primary" id="record-start" data-icon="footprints" disabled aria-label="Registrar salida" title="Registrar salida"><span class="action-label">Registrar salida</span></button>
         </div>
       </div>
     </section>
@@ -66,7 +67,6 @@
         <p id="selection-help">Elige una o varias cuadras en el mapa o en Barrios.</p>
       </div>
       <div class="record-actions">
-        <button type="button" class="button" id="map-expand" aria-expanded="false" aria-controls="map-frame" data-icon="maximize"><span id="map-expand-label">Ampliar mapa</span></button>
         <button type="button" class="button" id="record-cancel">Cancelar</button>
         <button type="button" class="button primary" id="record-continue" data-icon="check" disabled><span id="selection-continue-label">Continuar</span></button>
       </div>
@@ -160,7 +160,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.5.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.6.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

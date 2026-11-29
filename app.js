@@ -346,7 +346,7 @@ function renderInspector() {
     icon(covered ? 'check' : 'circle-alert', status);
     status.hidden = Boolean(campaigns.countMessage());
     if (campaigns.canRecord()) {
-      actions.append(button('Registrar cuadra', 'check', () => campaigns.start([item.id]), 'button primary'));
+      actions.append(button('Registrar cuadra', 'check', () => { campaigns.start([item.id]); campaigns.review(); }, 'button primary'));
     }
     node.replaceChildren(head, status, actions);
   } else {
@@ -356,7 +356,7 @@ function renderInspector() {
       (campaigns.countMessage() ? `${children.length} cuadras` : `${count} de ${children.length} cuadras abarcadas`) :
       campaigns.isLegacy() && item.covered ? 'Barrio abarcado' : 'Sin cuadras delimitadas');
     if (children.length && campaigns.canRecord()) {
-      actions.append(button('Seleccionar barrio', 'check', () => campaigns.start(children.map(child => child.id)), 'button primary'));
+      actions.append(button('Seleccionar barrio', 'check', () => { campaigns.start(children.map(child => child.id)); campaigns.review(); }, 'button primary'));
     }
     if (children.length) actions.append(button('Ver cuadras', 'grid', () => {
       openDistrict = item.id;
@@ -383,6 +383,7 @@ function renderInspector() {
 function render() {
   campaigns.render();
   $('selection-count').textContent = selectedBlocks.size ? `${selectedBlocks.size} ${selectedBlocks.size === 1 ? 'cuadra' : 'cuadras'} seleccionadas` : '';
+  renderCampaignActions();
   $('new').disabled = Boolean(drawing) || isSelectingBlocks() || !territoryEditing;
   document.body.classList.toggle('territory-editing', territoryEditing);
   $('edit-territory').setAttribute('aria-pressed', String(territoryEditing));
@@ -397,37 +398,45 @@ function render() {
   renderInspector();
 }
 
+function renderCampaignActions() {
+  const menu = $('campaign-actions');
+  const trigger = $('campaign-menu-trigger');
+  const selected = selectedBlocks.size > 0;
+  const blocked = Boolean(drawing) || territoryEditing || isSelectingBlocks();
+  const mobileMenu = mobile.matches && !selected;
+  if (menu.matches(':popover-open') && (!mobileMenu || blocked)) menu.hidePopover();
+  if (mobileMenu) {
+    if (!menu.hasAttribute('popover')) menu.setAttribute('popover', 'auto');
+    menu.hidden = blocked;
+    trigger.hidden = campaigns.isRecording();
+    trigger.disabled = blocked;
+    $('campaign-share').hidden = false;
+    $('record-history').hidden = false;
+  } else {
+    menu.removeAttribute('popover');
+    menu.hidden = false;
+    trigger.hidden = true;
+    trigger.disabled = true;
+    $('campaign-share').hidden = mobile.matches && selected;
+    $('record-history').hidden = mobile.matches && selected;
+  }
+  trigger.setAttribute('aria-expanded', String(menu.matches(':popover-open')));
+}
+
 function setCoverageFilter(value) {
   filter = value;
   document.querySelector(`input[name="coverage-filter"][value="${value}"]`).checked = true;
   $('filter').classList.toggle('filter-active', value !== 'all');
 }
 
-function setMapExpanded(expanded) {
-  const active = expanded && mobile.matches && isSelectingBlocks();
-  const wasExpanded = document.body.classList.contains('map-expanded');
-  if (wasExpanded === active) return;
-  const fitOverview = active && !linked && map &&
-    map.getZoom() <= map.getBoundsZoom(referenceBounds, false, [53, 50]) + .01;
-  document.body.classList.toggle('map-expanded', active);
-  $('map-expand').setAttribute('aria-expanded', String(active));
-  $('map-expand-label').textContent = active ? 'Minimizar mapa' : 'Ampliar mapa';
-  if (active && document.body.dataset.view !== 'map') showView('map');
-  requestAnimationFrame(() => {
-    map?.invalidateSize({ animate: false });
-    if (fitOverview && document.body.classList.contains('map-expanded')) fitMap();
-  });
-}
-
 function renderSelectionTray() {
   const picking = isSelectingBlocks();
   const count = linkDraft ? linkDraft.ids.size : campaigns.selectedCount();
   document.body.classList.toggle('selecting-blocks', picking);
-  if (!picking) setMapExpanded(false);
   const actionsBlocked = Boolean(drawing) || picking || territoryEditing;
   $('block-link-start').disabled = actionsBlocked || !records.blocks.length;
-  $('record-tray').hidden = !picking;
-  if (!picking) return;
+  $('record-tray').hidden = !picking || $('record-dialog').open;
+  if (!picking || $('record-dialog').open) return;
   $('record-count').textContent = count === 1 ? '1 cuadra seleccionada' : `${count} cuadras seleccionadas`;
   $('selection-help').textContent = linkDraft ?
     'Elige las cuadras que quieres compartir.' : 'Elige una o varias cuadras en el mapa o en Barrios.';
@@ -841,10 +850,10 @@ function initMap() {
     if (entries[0].contentRect.width && entries[0].contentRect.height) map.invalidateSize({ pan: false });
   }).observe($('map'));
   mobile.addEventListener('change', () => {
-    if (!mobile.matches) setMapExpanded(false);
     showView('map');
     if (linked) focusBlockLink();
     else if (!drawing && !selection && !isSelectingBlocks()) fitMap();
+    if (map) render();
   });
 }
 
@@ -871,6 +880,13 @@ $('filter-menu').addEventListener('change', event => {
 positionPopover($('filter-menu'), $('filter'));
 positionPopover($('new-menu'), $('new'));
 positionPopover($('backup-menu'), $('backup-menu-trigger'), 'start');
+positionPopover($('campaign-actions'), $('campaign-menu-trigger'));
+$('campaign-actions').addEventListener('toggle', event => {
+  $('campaign-menu-trigger').setAttribute('aria-expanded', String(event.newState === 'open'));
+});
+$('campaign-actions').addEventListener('click', () => {
+  if ($('campaign-actions').matches(':popover-open')) $('campaign-actions').hidePopover();
+});
 
 $('block-link-start').onclick = () => {
   if (!map || drawing || isSelectingBlocks() || territoryEditing) return;
@@ -889,7 +905,6 @@ $('block-link-start').onclick = () => {
   linkDraft = { ids: new Set(), filter };
   selection = null;
   setCoverageFilter(campaigns.countMessage() ? 'all' : 'pending');
-  setMapExpanded(true);
   render();
 };
 $('block-link-focus').onclick = focusBlockLink;
@@ -901,7 +916,6 @@ $('block-link-clear').onclick = () => {
   history.replaceState(history.state, '', url);
   render();
 };
-$('map-expand').onclick = () => setMapExpanded(!document.body.classList.contains('map-expanded'));
 $('record-cancel').onclick = () => {
   if (linkDraft) closeLinkDraft();
   else campaigns.stop();
@@ -998,7 +1012,6 @@ const campaigns = setupCampaigns({
     selectedBlocks.clear();
     selection = null;
     setCoverageFilter('all');
-    setMapExpanded(true);
   },
   toast,
 });
