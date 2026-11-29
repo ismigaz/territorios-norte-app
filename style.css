@@ -387,15 +387,19 @@ body.territory-editing .map-label { background: #e8f3e9; border-color: #98bda2; 
 .campaign-actions[popover]:not(:popover-open) { display: none; }
 .campaign-actions[popover]:popover-open {
   position: fixed; inset: auto; z-index: 1200; display: grid; gap: 4px;
-  width: min(242px, calc(100vw - 16px)); margin: 0; padding: 8px;
+  box-sizing: border-box; width: min(248px, calc(100vw - 16px)); margin: 0; padding: 8px;
   border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow);
 }
 .campaign-actions[popover]:popover-open .icon-button {
-  width: 100%; height: 48px; justify-content: flex-start; gap: 12px;
-  padding-inline: 12px; border-radius: 10px; text-align: left;
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+  width: 100%; min-height: 48px; height: 48px; gap: 12px;
+  padding-inline: 12px; border: 0; border-radius: 10px; text-align: left;
+  white-space: nowrap; font-size: 14px; line-height: 1.2;
 }
-.campaign-actions[popover]:popover-open .action-label { display: inline; font-size: 14px; font-weight: 600; }
-.campaign-actions[popover]:popover-open .icon { width: 19px; height: 19px; }
+.campaign-actions[popover]:popover-open .action-label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.campaign-actions[popover]:popover-open .icon { display: block; flex: 0 0 20px; width: 20px; height: 20px; }
+.campaign-actions[popover]:popover-open .icon-button:disabled { opacity: .42; }
+.campaign-actions[popover]:popover-open .icon-button:not(:disabled):hover { background: #edf5ee; }
 @media (max-width: 760px) {
   .campaign-bar { grid-template-columns: minmax(0, 1fr) 42px; grid-template-rows: auto auto auto; align-items: center; }
   .campaign-selection { grid-column: 1; grid-row: 1 / 3; }
