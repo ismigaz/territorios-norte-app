@@ -124,8 +124,6 @@
           <label><input type="radio" name="coverage-filter" value="all" checked> Todas</label>
           <label><input type="radio" name="coverage-filter" value="pending"> Pendientes</label>
           <label><input type="radio" name="coverage-filter" value="covered"> Abarcadas</label>
-          <hr>
-          <label><input id="show-districts" type="checkbox" checked> Mostrar nombres de barrios</label>
         </div>
         <div id="new-menu" class="popover" popover>
           <button id="new-district" type="button" data-icon="pentagon">Nuevo barrio</button>
@@ -142,6 +140,7 @@
           </div>
           <button type="button" id="fit" title="Ver zona completa" aria-label="Ver zona completa" data-icon="maximize"></button>
           <button type="button" id="edit-territory" title="Editar territorio" aria-label="Editar territorio" aria-pressed="false" data-icon="pencil"></button>
+          <button type="button" id="district-labels-toggle" title="Ocultar nombres de barrios" aria-label="Ocultar nombres de barrios" aria-pressed="true" data-icon="info"></button>
         </div>
         <section id="draw-tray" class="draw-tray" aria-label="Edición de límite" hidden>
           <div class="draw-copy">
@@ -167,7 +166,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.8.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.9.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

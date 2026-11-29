@@ -96,6 +96,8 @@ h1, h2, h3, p { margin: 0; }
 .map-controls { position: absolute; z-index: 500; top: 12px; right: 12px; display: grid; gap: 8px; }
 .map-controls button { display: grid; place-items: center; height: 41px; width: 41px; padding: 0; border: 1px solid #dce7df; border-radius: 9px; background: #fff; color: #315244; box-shadow: 0 2px 4px #28453612; }
 .map-controls button:hover { background: #f2f7f3; }
+.map-controls button.is-active { background: #e5f1e8; border-color: #b9d3c2; color: #17563a; }
+.map-controls button:focus-visible { outline: 2px solid #2b7654; outline-offset: 2px; }
 .control-stack { overflow: hidden; border: 1px solid #dce7df; border-radius: 9px; box-shadow: 0 2px 4px #28453612; }
 .control-stack button { border: 0; border-radius: 0; width: 39px; box-shadow: none; }
 .control-stack button + button { border-top: 1px solid #dce7df; }

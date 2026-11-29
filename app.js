@@ -392,6 +392,12 @@ function render() {
   $('edit-territory').title = territoryEditing ? 'Finalizar edición' : 'Editar territorio';
   $('edit-territory').setAttribute('aria-label', territoryEditing ? 'Finalizar edición' : 'Editar territorio');
   $('edit-territory').disabled = Boolean(drawing) || isSelectingBlocks();
+  const labelsToggle = $('district-labels-toggle');
+  const labelsAction = showDistricts ? 'Ocultar nombres de barrios' : 'Mostrar nombres de barrios';
+  labelsToggle.setAttribute('aria-pressed', String(showDistricts));
+  labelsToggle.setAttribute('aria-label', labelsAction);
+  labelsToggle.title = labelsAction;
+  labelsToggle.classList.toggle('is-active', showDistricts);
   renderSelectionTray();
   renderBlockLink();
   renderCoverage();
@@ -875,8 +881,6 @@ $('filter-menu').addEventListener('change', event => {
   if (event.target.name === 'coverage-filter') {
     setCoverageFilter(event.target.value);
     if (selection?.type === 'blocks' && !passesFilter(itemFor('blocks', selection.id))) selection = null;
-  } else {
-    showDistricts = $('show-districts').checked;
   }
   if (map) render();
 });
@@ -956,6 +960,10 @@ $('edit-territory').onclick = () => {
   selection = null;
   render();
   toast(territoryEditing ? 'Edición activada. Elige un área para modificarla o dibuja una nueva.' : 'Edición finalizada.');
+};
+$('district-labels-toggle').onclick = () => {
+  showDistricts = !showDistricts;
+  render();
 };
 $('fit').onclick = () => {
   if (!map) return;
