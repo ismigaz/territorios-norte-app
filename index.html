@@ -21,8 +21,24 @@
         aria-label="Datos y respaldos" title="Datos y respaldos" aria-expanded="false">
         <img src="./marca.svg" alt="" width="38" height="38">
       </button>
-      <div><b>Territorios Norte</b><span>Cúcuta, Norte de Santander</span></div>
     </div>
+    <section class="campaign-shell" aria-label="Campaña y acciones" data-requires-map hidden>
+      <div class="campaign-bar">
+        <div class="campaign-selection">
+          <label class="sr-only" for="campaign-select">Campaña</label>
+          <select id="campaign-select" aria-describedby="campaign-period" disabled><option value="">Cargando…</option></select>
+          <button type="button" class="campaign-add icon-button" id="campaign-add" data-icon="plus" disabled aria-label="Agregar campaña" title="Agregar campaña"></button>
+          <span id="campaign-period" class="campaign-period"></span>
+          <span id="selection-count" class="selection-count" aria-live="polite"></span>
+        </div>
+        <div class="campaign-actions" aria-label="Acciones de campaña">
+          <button type="button" class="icon-button" id="block-link-start" data-icon="share" disabled aria-label="Compartir cuadras seleccionadas" title="Compartir cuadras"></button>
+          <button type="button" class="icon-button" id="campaign-share" data-icon="megaphone" disabled aria-label="Reporte de campaña" title="Reporte"></button>
+          <button type="button" class="icon-button" id="record-history" data-icon="file-text" disabled aria-label="Registros de salidas" title="Registros"></button>
+          <button type="button" class="icon-button primary" id="record-start" data-icon="footprints" disabled aria-label="Registrar salida" title="Registrar salida"></button>
+        </div>
+      </div>
+    </section>
     <section class="popover backup-menu" id="backup-menu" popover aria-labelledby="backup-title">
       <div class="backup-menu-header">
         <h2 id="backup-title">Datos del navegador</h2>
@@ -43,21 +59,7 @@
     <p id="backup-empty-hint">Toca el ícono de Territorios Norte arriba a la izquierda y elige «Importar respaldo».</p>
   </main>
 
-  <section class="campaign-shell" aria-label="Campañas y registros" data-requires-map hidden>
-    <div class="campaign-bar">
-      <div class="campaign-selection">
-        <label for="campaign-select">Campaña</label>
-        <select id="campaign-select" aria-describedby="campaign-period" disabled><option value="">Cargando…</option></select>
-        <button type="button" class="button campaign-add" id="campaign-add" data-icon="plus" disabled>Nueva campaña</button>
-        <span id="campaign-period" class="campaign-period"></span>
-      </div>
-      <div class="campaign-actions">
-        <button type="button" class="button" id="block-link-start" data-icon="link" disabled>Compartir cuadras</button>
-        <button type="button" class="button" id="campaign-share" data-icon="share" disabled>Reporte</button>
-        <button type="button" class="button" id="record-history" data-icon="file-text" disabled>Registros</button>
-        <button type="button" class="button primary" id="record-start" data-icon="check" disabled>Registrar salida</button>
-      </div>
-    </div>
+  <section class="campaign-shell campaign-flow" aria-label="Campañas y registros" data-requires-map hidden>
     <div class="record-tray" id="record-tray" hidden>
       <div>
         <strong id="record-count" aria-live="polite">0 cuadras seleccionadas</strong>
@@ -105,7 +107,7 @@
 
     <section class="map-panel" aria-labelledby="map-title">
       <div class="map-heading">
-        <div><h1 id="map-title">Mapa de territorios</h1><p>Selecciona un barrio o una cuadra para ver sus detalles.</p></div>
+        <div><h1 id="map-title">Mapa de territorios</h1><p>Toca cuadras para seleccionarlas; activa Editar territorio para modificar el plano.</p></div>
         <div class="map-actions">
           <button id="filter" class="button" popovertarget="filter-menu" type="button" data-icon="list-filter">Filtros</button>
           <button id="new" class="button" popovertarget="new-menu" type="button" data-icon="plus"><span>Dibujar<span class="draw-suffix"> área</span></span></button>
@@ -132,6 +134,7 @@
             <button type="button" id="zoom-out" title="Alejar" aria-label="Alejar" data-icon="minus"></button>
           </div>
           <button type="button" id="fit" title="Ver zona completa" aria-label="Ver zona completa" data-icon="maximize"></button>
+          <button type="button" id="edit-territory" title="Editar territorio" aria-label="Editar territorio" aria-pressed="false" data-icon="pencil"></button>
         </div>
         <section id="draw-tray" class="draw-tray" aria-label="Edición de límite" hidden>
           <div class="draw-copy">
@@ -157,7 +160,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.4.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.5.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

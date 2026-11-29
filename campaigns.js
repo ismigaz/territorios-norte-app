@@ -48,7 +48,7 @@ function setFormBusy(form, busy) {
   form.dataset.busy = String(busy);
 }
 
-export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBusy, onChange, onStart, toast }) {
+export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBusy, hasSelectedBlocks, selectedBlockIds, onChange, onStart, toast }) {
   const share = setupShare();
   let list = [];
   let selected = '';
@@ -75,8 +75,8 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     description.textContent = problem || period(campaign);
     description.classList.toggle('campaign-problem', Boolean(problem));
     $('campaign-add').disabled = buttonLock;
-    $('record-history').disabled = buttonLock || !campaign;
-    $('campaign-share').disabled = buttonLock || !campaign;
+    $('record-history').disabled = buttonLock || !campaign || hasSelectedBlocks();
+    $('campaign-share').disabled = buttonLock || !campaign || hasSelectedBlocks();
     $('record-start').disabled = buttonLock || !campaign || campaign.id === legacy.id || campaign.startsOn > today();
 
   }
@@ -248,7 +248,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     }), saved);
   }
 
-  $('record-start').addEventListener('click', () => start());
+  $('record-start').addEventListener('click', () => start(selectedBlockIds()));
   function review() {
     if (!draft?.ids.size) return;
     $('record-campaign').textContent = `${draft.campaign.name} · ${period(draft.campaign)}`;

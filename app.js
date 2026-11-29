@@ -25,6 +25,7 @@ let records = { districts: [], blocks: [] };
 let selection = null, openDistrict = null, drawing = null, editing = null;
 let filter = 'all', showDistricts = true;
 let linkDraft = null;
+let selectedBlocks = new Set(), territoryEditing = false;
 let linked = readBlockLink(location.href);
 let syncState = 'loading', busy = false, toastTimeout;
 
@@ -148,7 +149,7 @@ function renderCoverage() {
 }
 
 const isSelectingBlocks = () => Boolean(linkDraft) || campaigns.isRecording();
-const isPicked = id => linkDraft?.ids.has(id) ?? campaigns.includes(id);
+const isPicked = id => selectedBlocks.has(id) || Boolean(linkDraft?.ids.has(id)) || campaigns.includes(id);
 const isLinked = id => linked?.ids.has(id) ?? false;
 const linkedBlocks = () => records.blocks.filter(block => isLinked(block.id));
 
@@ -159,7 +160,7 @@ function passesFilter(block) {
 
 function entry({ item, type, color, info, active = false, showBlocks }) {
   const picking = isSelectingBlocks();
-  const picked = picking && type === 'blocks' && isPicked(item.id);
+  const picked = type === 'blocks' && isPicked(item.id);
   const el = button('', null, () => {
     if (picking) {
       if (type === 'blocks') pickBlock(item.id);
@@ -167,6 +168,10 @@ function entry({ item, type, color, info, active = false, showBlocks }) {
         openDistrict = showBlocks ? null : item.id;
         renderList();
       }
+      return;
+    }
+    if (type === 'blocks' && !territoryEditing) {
+      toggleSelectedBlock(item.id);
       return;
     }
     if (drawing) {
@@ -179,7 +184,7 @@ function entry({ item, type, color, info, active = false, showBlocks }) {
     renderList();
   }, `entry${active ? ' active' : ''}${isLinked(item.id) ? ' block-linked' : ''}${picked ? ' record-selected' : ''}`);
   el.dataset.entry = item.id;
-  if (picking && type === 'blocks') el.setAttribute('aria-pressed', String(picked));
+  if (type === 'blocks' && !territoryEditing) el.setAttribute('aria-pressed', String(picked));
   if (type === 'districts') el.setAttribute('aria-expanded', String(Boolean(showBlocks)));
   const token = element('span', 'token', type === 'districts' ? codeFor(item) : undefined);
   token.style.setProperty('--color', color);
@@ -187,7 +192,7 @@ function entry({ item, type, color, info, active = false, showBlocks }) {
   const description = element('span', 'entry-main');
   description.append(element('span', 'entry-name', item.name), element('span', 'entry-info', info));
   el.append(token, description);
-  if (picking && type === 'blocks') {
+  if (type === 'blocks' && !territoryEditing) {
     const check = element('span', 'record-check', picked ? '✓' : '□');
     check.setAttribute('aria-hidden', 'true');
     el.append(check);
@@ -292,6 +297,7 @@ function renderMap() {
       const selectBlock = event => {
         if (drawing) addVertex(event.latlng);
         else if (isSelectingBlocks()) pickBlock(block.id);
+        else if (!territoryEditing) toggleSelectedBlock(block.id);
         else select('blocks', block.id, { focus: false });
       };
       const surface = path(block.geometry, {
@@ -363,18 +369,26 @@ function renderInspector() {
     }));
     node.replaceChildren(head, status, actions);
   }
-  actions.append(
-    button('Editar nombre y datos', 'pencil', () => openEditor(selection.type, item), 'icon-button', true),
-    button('Editar límite', 'move', () => startDrawing(selection.type, item), 'icon-button', true),
-  );
-  if (!item.source && !/^[A-I]$/.test(item.id)) {
+  if (territoryEditing) {
+    actions.append(
+      button('Editar nombre y datos', 'pencil', () => openEditor(selection.type, item), 'icon-button', true),
+      button('Editar límite', 'move', () => startDrawing(selection.type, item), 'icon-button', true),
+    );
+  }
+  if (territoryEditing && !item.source && !/^[A-I]$/.test(item.id)) {
     actions.append(button('Eliminar área creada', 'trash', () => confirmDelete(selection.type, item), 'icon-button danger', true));
   }
 }
 
 function render() {
   campaigns.render();
-  $('new').disabled = Boolean(drawing) || isSelectingBlocks();
+  $('selection-count').textContent = selectedBlocks.size ? `${selectedBlocks.size} ${selectedBlocks.size === 1 ? 'cuadra' : 'cuadras'} seleccionadas` : '';
+  $('new').disabled = Boolean(drawing) || isSelectingBlocks() || !territoryEditing;
+  document.body.classList.toggle('territory-editing', territoryEditing);
+  $('edit-territory').setAttribute('aria-pressed', String(territoryEditing));
+  $('edit-territory').title = territoryEditing ? 'Finalizar edición' : 'Editar territorio';
+  $('edit-territory').setAttribute('aria-label', territoryEditing ? 'Finalizar edición' : 'Editar territorio');
+  $('edit-territory').disabled = Boolean(drawing) || isSelectingBlocks();
   renderSelectionTray();
   renderBlockLink();
   renderCoverage();
@@ -410,7 +424,8 @@ function renderSelectionTray() {
   const count = linkDraft ? linkDraft.ids.size : campaigns.selectedCount();
   document.body.classList.toggle('selecting-blocks', picking);
   if (!picking) setMapExpanded(false);
-  $('block-link-start').disabled = Boolean(drawing) || picking || !records.blocks.length;
+  const actionsBlocked = Boolean(drawing) || picking || territoryEditing;
+  $('block-link-start').disabled = actionsBlocked || !records.blocks.length;
   $('record-tray').hidden = !picking;
   if (!picking) return;
   $('record-count').textContent = count === 1 ? '1 cuadra seleccionada' : `${count} cuadras seleccionadas`;
@@ -427,6 +442,14 @@ function pickBlock(id) {
   }
   if (linkDraft.ids.has(id)) linkDraft.ids.delete(id);
   else linkDraft.ids.add(id);
+  render();
+}
+
+function toggleSelectedBlock(id) {
+  if (territoryEditing || drawing) return;
+  if (selectedBlocks.has(id)) selectedBlocks.delete(id);
+  else selectedBlocks.add(id);
+  selection = null;
   render();
 }
 
@@ -501,7 +524,7 @@ function currentColor(type, item) {
 }
 
 function startDrawing(type, item = null) {
-  if (drawing || isSelectingBlocks()) return;
+  if (!territoryEditing || drawing || isSelectingBlocks()) return;
   const currentDistrict = item?.district ?? (selection?.type === 'districts' ? selection.id :
     itemFor('blocks', selection?.id)?.district);
   drawing = { type, item, currentDistrict, points: item ? item.geometry[0][0].map(p => [...p]) : [], history: [] };
@@ -850,7 +873,19 @@ positionPopover($('new-menu'), $('new'));
 positionPopover($('backup-menu'), $('backup-menu-trigger'), 'start');
 
 $('block-link-start').onclick = () => {
-  if (!map || drawing || isSelectingBlocks()) return;
+  if (!map || drawing || isSelectingBlocks() || territoryEditing) return;
+  if (selectedBlocks.size) {
+    const ids = records.blocks.filter(block => selectedBlocks.has(block.id)).map(block => block.id);
+    const url = buildBlockLink(location.href, ids, campaigns.currentId());
+    if (!url) {
+      toast('El enlace es demasiado largo. Comparte las cuadras en grupos más pequeños.');
+      return;
+    }
+    selectedBlocks.clear();
+    render();
+    campaigns.showBlockLink(url, ids.length);
+    return;
+  }
   linkDraft = { ids: new Set(), filter };
   selection = null;
   setCoverageFilter(campaigns.countMessage() ? 'all' : 'pending');
@@ -896,6 +931,14 @@ $('tab-list').addEventListener('click', () => showView('list'));
 $('search').addEventListener('input', () => { if (source) renderList(); });
 $('zoom-in').onclick = () => map?.zoomIn();
 $('zoom-out').onclick = () => map?.zoomOut();
+$('edit-territory').onclick = () => {
+  if (drawing || isSelectingBlocks()) return;
+  territoryEditing = !territoryEditing;
+  selectedBlocks.clear();
+  selection = null;
+  render();
+  toast(territoryEditing ? 'Edición activada. Elige un área para modificarla o dibuja una nueva.' : 'Edición finalizada.');
+};
 $('fit').onclick = () => {
   if (!map) return;
   if (!drawing) clearSelection();
@@ -947,9 +990,12 @@ const campaigns = setupCampaigns({
   districts: () => records.districts,
   refreshMap: () => readState({ quiet: true }),
   hasLegacy: () => records.blocks.some(block => block.covered) || records.districts.some(district => district.covered),
-  mapBusy: () => Boolean(drawing || linkDraft),
+  mapBusy: () => Boolean(drawing || linkDraft || territoryEditing),
+  hasSelectedBlocks: () => selectedBlocks.size > 0,
+  selectedBlockIds: () => records.blocks.filter(block => selectedBlocks.has(block.id)).map(block => block.id),
   onChange: () => { if (map) render(); },
   onStart: () => {
+    selectedBlocks.clear();
     selection = null;
     setCoverageFilter('all');
     setMapExpanded(true);
