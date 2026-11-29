@@ -1,5 +1,5 @@
-import { icon } from './icons.js?v=4.9.1';
-import { setupCampaigns } from './campaigns.js?v=4.9.1';
+import { icon } from './icons.js?v=4.9.3';
+import { setupCampaigns } from './campaigns.js?v=4.9.3';
 import { buildBlockLink, readBlockLink } from './block-links.js';
 import { area, containsPoint, isSimple, outsideArea } from './geometry.js';
 import { setupBackup } from './backup.js';
@@ -412,6 +412,7 @@ function renderCampaignActions() {
   const selected = selectedBlocks.size > 0;
   const blocked = Boolean(drawing) || territoryEditing || isSelectingBlocks();
   const mobileMenu = mobile.matches && !selected;
+  menu.parentElement.classList.toggle('has-block-selection', mobile.matches && selected);
   if (menu.matches(':popover-open') && (!mobileMenu || blocked)) menu.hidePopover();
   if (mobileMenu) {
     if (!menu.hasAttribute('popover')) menu.setAttribute('popover', 'auto');
