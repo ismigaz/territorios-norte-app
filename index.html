@@ -26,12 +26,16 @@
       <div class="campaign-bar">
         <div class="campaign-selection">
           <label class="sr-only" for="campaign-select">Campaña</label>
-          <button type="button" id="campaign-select" class="campaign-select-button" popovertarget="campaign-options"
+          <button type="button" id="campaign-select" class="campaign-select-button"
             aria-haspopup="listbox" aria-expanded="false" aria-describedby="campaign-period" disabled>
             <span id="campaign-current-name">Cargando…</span>
           </button>
-          <div id="campaign-options" class="campaign-options" popover="auto" role="listbox" aria-label="Seleccionar campaña"></div>
-          <button type="button" class="campaign-add icon-button" id="campaign-add" data-icon="plus" disabled aria-label="Agregar campaña" title="Agregar campaña"></button>
+          <div id="campaign-options" class="campaign-options" popover="auto" aria-label="Campañas">
+            <div class="campaign-options-list" id="campaign-options-list" role="listbox" aria-label="Seleccionar campaña"></div>
+            <button type="button" class="campaign-add-menu" id="campaign-add" data-icon="plus" disabled>
+              <span>Agregar campaña</span>
+            </button>
+          </div>
           <span id="campaign-period" class="campaign-period"></span>
         </div>
         <button type="button" class="icon-button campaign-menu-trigger" id="campaign-menu-trigger" popovertarget="campaign-actions" aria-label="Acciones de campaña" title="Acciones de campaña" aria-expanded="false" data-icon="menu" hidden></button>
@@ -163,7 +167,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.7.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.8.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

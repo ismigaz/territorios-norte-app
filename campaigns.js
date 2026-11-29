@@ -113,7 +113,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
       });
       return option;
     });
-    $('campaign-options').replaceChildren(...options);
+    $('campaign-options-list').replaceChildren(...options);
   }
 
   function render() {
@@ -231,7 +231,17 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     $('campaign-select').setAttribute('aria-expanded', String(event.newState === 'open'));
     if (event.newState === 'open') renderCampaignOptions();
   });
+  $('campaign-select').addEventListener('click', () => {
+    const menu = $('campaign-options');
+    if (menu.matches(':popover-open')) {
+      menu.hidePopover();
+      return;
+    }
+    renderCampaignOptions();
+    menu.showPopover();
+  });
   $('campaign-add').addEventListener('click', () => {
+    $('campaign-options').hidePopover();
     campaignDraft = crypto.randomUUID();
     $('campaign-form').reset();
     $('campaign-from').value = today();
