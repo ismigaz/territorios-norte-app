@@ -88,6 +88,10 @@ export function validateBackup(data) {
     throw new Error('El archivo no corresponde a un respaldo compatible de Territorios Norte.');
   }
   readMap(data.map, data.state);
+  if (data.kind === 'territory') {
+    const { map, state, version } = data;
+    return { format, version, map, state, campaigns: [], outings: [], coverage: {} };
+  }
   if (!Array.isArray(data.campaigns) || !data.campaigns.every(validCampaign) || !Array.isArray(data.outings) ||
       !object(data.coverage)) throw new Error('El respaldo contiene campañas, salidas o cobertura inválidas.');
   const campaigns = index(data.campaigns);
@@ -114,7 +118,25 @@ function mergeRows(current, incoming) {
   return [...merged.values()];
 }
 
-export function mergeBackups(current, incoming, useIncomingMap = () => false) {
+function withoutCoverage(changes) {
+  return Object.fromEntries(groups.map(group => [group, Object.fromEntries(
+    Object.entries(changes[group]).map(([id, { covered, ...edit }]) => [id, edit])
+      .filter(([, edit]) => Object.keys(edit).length)
+  )]));
+}
+
+function keepCoverage(map, state, previous) {
+  const records = readMap(map, state);
+  for (const group of groups) {
+    for (const [id, patch] of Object.entries(previous[group])) {
+      if (typeof patch.covered === 'boolean' && records[group].has(id)) {
+        state[group][id] = { ...state[group][id], covered: patch.covered };
+      }
+    }
+  }
+}
+
+export function mergeBackups(current, incoming, useIncomingMap = () => false, territoryOnly = false) {
   if (!current) return incoming;
   if (!same(current.map, incoming.map)) throw new Error('Este respaldo pertenece a otro plano base.');
   const campaigns = mergeRows(current.campaigns, incoming.campaigns);
@@ -123,9 +145,12 @@ export function mergeBackups(current, incoming, useIncomingMap = () => false) {
   for (const { id } of campaigns) coverage[id] = [...new Set([...(current.coverage[id] ?? []), ...(incoming.coverage[id] ?? [])])];
   const { revision: currentRevision, ...currentChanges } = current.state;
   const { revision: incomingRevision, ...incomingChanges } = incoming.state;
-  const state = !same(currentChanges, incomingChanges) && useIncomingMap()
-    ? { ...incomingChanges, revision: Math.max(currentRevision, incomingRevision) + 1 }
+  const localMap = territoryOnly ? withoutCoverage(currentChanges) : currentChanges;
+  const importMap = !same(localMap, incomingChanges) && useIncomingMap();
+  const state = importMap
+    ? { ...structuredClone(incomingChanges), revision: Math.max(currentRevision, incomingRevision) + 1 }
     : current.state;
+  if (importMap && territoryOnly) keepCoverage(current.map, state, currentChanges);
   return { ...current, state, campaigns, outings, coverage };
 }
 
@@ -160,8 +185,8 @@ export function createStore(storage, locks) {
   return {
     read,
     importBackup(incoming, useIncomingMap) {
-      validateBackup(incoming);
-      return update(() => write(mergeBackups(read(), incoming, useIncomingMap)));
+      const data = validateBackup(incoming);
+      return update(() => write(mergeBackups(read(), data, useIncomingMap, incoming.kind === 'territory')));
     },
     saveChanges(revision, changes) {
       return update(() => {

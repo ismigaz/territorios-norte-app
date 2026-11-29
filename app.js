@@ -825,12 +825,14 @@ function initMap() {
   });
 }
 
-function positionPopover(popover, trigger) {
+function positionPopover(popover, trigger, align = 'end') {
   popover.addEventListener('toggle', e => {
     if (e.newState !== 'open') return;
     const target = trigger.getBoundingClientRect();
+    const width = popover.offsetWidth;
+    const left = align === 'start' ? target.left : target.right - width;
     popover.style.top = `${target.bottom + 6}px`;
-    popover.style.left = `${Math.max(8, target.right - popover.offsetWidth)}px`;
+    popover.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
   });
 }
 
@@ -845,6 +847,7 @@ $('filter-menu').addEventListener('change', event => {
 });
 positionPopover($('filter-menu'), $('filter'));
 positionPopover($('new-menu'), $('new'));
+positionPopover($('backup-menu'), $('backup-menu-trigger'), 'start');
 
 $('block-link-start').onclick = () => {
   if (!map || drawing || isSelectingBlocks()) return;
@@ -973,6 +976,7 @@ async function initialize() {
 const backup = setupBackup({
   canImport: () => !busy && !drawing && !editing && !isSelectingBlocks() && !document.querySelector('dialog[open]'),
   onImport: () => map ? refreshData() : initialize(),
+  notify: toast,
 });
 
 window.addEventListener('storage', event => {
@@ -985,7 +989,7 @@ window.addEventListener('storage', event => {
 try {
   await initialize();
 } catch (error) {
-  $('backup-status').textContent = 'No se pudo abrir el mapa guardado: ' + error.message;
+  $('backup-empty-hint').textContent = 'No se pudo abrir el mapa guardado: ' + error.message;
   $('load-error').hidden = false;
   stateIndicator('error', 'Mapa no disponible');
 }

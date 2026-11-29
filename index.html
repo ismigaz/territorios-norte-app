@@ -17,28 +17,31 @@
 <body>
   <header class="masthead">
     <div class="identity">
-      <img src="./marca.svg" alt="" width="42" height="42">
+      <button type="button" class="brand-button" id="backup-menu-trigger" popovertarget="backup-menu"
+        aria-label="Datos y respaldos" title="Datos y respaldos" aria-expanded="false">
+        <img src="./marca.svg" alt="" width="38" height="38">
+      </button>
       <div><b>Territorios Norte</b><span>Cúcuta, Norte de Santander</span></div>
     </div>
+    <section class="popover backup-menu" id="backup-menu" popover aria-labelledby="backup-title">
+      <div class="backup-menu-header">
+        <h2 id="backup-title">Datos del navegador</h2>
+        <p id="backup-caption">Aún no hay un mapa importado.</p>
+      </div>
+      <button type="button" id="backup-import" data-icon="upload">Importar respaldo</button>
+      <button type="button" id="backup-export" data-icon="download" disabled>Exportar respaldo</button>
+    </section>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
     <nav class="mobile-tabs" aria-label="Vista" data-requires-map hidden>
       <button type="button" id="tab-map" class="tab selected" aria-pressed="true" data-icon="map">Mapa</button>
       <button type="button" id="tab-list" class="tab" aria-pressed="false" data-icon="layers">Barrios</button>
     </nav>
-    <span class="privacy" data-icon="file-text">Datos en este navegador</span>
   </header>
 
-  <section class="backup-panel" id="backup-panel" aria-labelledby="backup-title">
-    <div>
-      <h2 id="backup-title">Respaldo del mapa</h2>
-      <p id="backup-caption">Importa el respaldo que te compartieron para cargar el mapa, las campañas y las salidas.</p>
-    </div>
-    <div class="backup-actions">
-      <button type="button" id="backup-import" class="button primary">Importar respaldo</button>
-      <button type="button" id="backup-export" class="button" data-icon="download" hidden>Exportar respaldo</button>
-      <input type="file" id="backup-file" accept=".json,application/json" hidden>
-    </div>
-    <p id="backup-status" role="status"></p>
-  </section>
+  <main class="backup-empty" id="backup-empty">
+    <h1>Aún no hay un mapa cargado</h1>
+    <p id="backup-empty-hint">Toca el ícono de Territorios Norte arriba a la izquierda y elige «Importar respaldo».</p>
+  </main>
 
   <section class="campaign-shell" aria-label="Campañas y registros" data-requires-map hidden>
     <div class="campaign-bar">
@@ -154,7 +157,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.3.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.4.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

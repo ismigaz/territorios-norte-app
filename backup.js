@@ -1,25 +1,46 @@
 import { maximumBackupBytes, store, today } from './storage.js';
 
-export function setupBackup({ onImport, canImport }) {
+export function setupBackup({ onImport, canImport, notify }) {
   const input = document.getElementById('backup-file');
   const button = document.getElementById('backup-import');
   const download = document.getElementById('backup-export');
   const caption = document.getElementById('backup-caption');
-  const status = document.getElementById('backup-status');
-  const landing = document.getElementById('backup-panel');
+  const trigger = document.getElementById('backup-menu-trigger');
+  const menu = document.getElementById('backup-menu');
+  const empty = document.getElementById('backup-empty');
 
   function showMap(loaded) {
-    landing.classList.toggle('ready', loaded);
+    empty.hidden = loaded;
     document.querySelectorAll('[data-requires-map]').forEach(element => { element.hidden = !loaded; });
-    caption.textContent = loaded
-      ? 'Comparte un respaldo actualizado para pasar los cambios a otro dispositivo.'
-      : 'Importa el respaldo que te compartieron para cargar el mapa, las campañas y las salidas.';
-    download.hidden = !loaded;
   }
 
+  function updateSummary() {
+    try {
+      const data = store.read();
+      download.disabled = !data;
+      if (!data) {
+        caption.textContent = 'Aún no hay un mapa importado.';
+        return;
+      }
+      const campaigns = data.campaigns.length;
+      const outings = data.outings.length;
+      caption.textContent = `${campaigns} ${campaigns === 1 ? 'campaña' : 'campañas'} · ${outings} ${outings === 1 ? 'salida' : 'salidas'}`;
+    } catch {
+      download.disabled = true;
+      caption.textContent = 'Los datos locales no se pudieron leer.';
+    }
+  }
+
+  menu.addEventListener('toggle', event => {
+    const open = event.newState === 'open';
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) updateSummary();
+  });
+
   button.addEventListener('click', () => {
+    menu.hidePopover();
     if (canImport()) input.click();
-    else status.textContent = 'Termina la edición o salida en curso antes de importar.';
+    else notify('Termina la edición o salida en curso antes de importar.');
   });
 
   input.addEventListener('change', async () => {
@@ -27,7 +48,7 @@ export function setupBackup({ onImport, canImport }) {
     input.value = '';
     if (!file) return;
     button.disabled = true;
-    status.textContent = 'Importando…';
+    notify('Importando…');
     try {
       if (file.size > maximumBackupBytes) throw new Error('El archivo supera el tamaño admitido de 5 MB.');
       let incoming;
@@ -40,15 +61,16 @@ export function setupBackup({ onImport, canImport }) {
         'El respaldo incluye una edición diferente del mapa. Aceptar usa el mapa del archivo. Cancelar conserva el mapa de este navegador. Las campañas y salidas se combinan en ambos casos.'
       ));
       await onImport();
-      status.textContent = 'Respaldo importado en este navegador.';
+      notify(incoming.kind === 'territory' ? 'Territorio importado en este navegador.' : 'Respaldo importado en este navegador.');
     } catch (error) {
-      status.textContent = error.message;
+      notify(error.message);
     } finally {
       button.disabled = false;
     }
   });
 
   download.addEventListener('click', () => {
+    menu.hidePopover();
     try {
       const data = store.read();
       if (!data) throw new Error('Primero importa un respaldo.');
@@ -60,9 +82,9 @@ export function setupBackup({ onImport, canImport }) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      status.textContent = 'Respaldo exportado.';
+      notify('Respaldo exportado.');
     } catch (error) {
-      status.textContent = error.message;
+      notify(error.message);
     }
   });
   return { showMap };
