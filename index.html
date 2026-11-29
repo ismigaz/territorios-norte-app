@@ -26,10 +26,13 @@
       <div class="campaign-bar">
         <div class="campaign-selection">
           <label class="sr-only" for="campaign-select">Campaña</label>
-          <select id="campaign-select" aria-describedby="campaign-period" disabled><option value="">Cargando…</option></select>
+          <button type="button" id="campaign-select" class="campaign-select-button" popovertarget="campaign-options"
+            aria-haspopup="listbox" aria-expanded="false" aria-describedby="campaign-period" disabled>
+            <span id="campaign-current-name">Cargando…</span>
+          </button>
+          <div id="campaign-options" class="campaign-options" popover="auto" role="listbox" aria-label="Seleccionar campaña"></div>
           <button type="button" class="campaign-add icon-button" id="campaign-add" data-icon="plus" disabled aria-label="Agregar campaña" title="Agregar campaña"></button>
           <span id="campaign-period" class="campaign-period"></span>
-          <span id="selection-count" class="selection-count" aria-live="polite"></span>
         </div>
         <button type="button" class="icon-button campaign-menu-trigger" id="campaign-menu-trigger" popovertarget="campaign-actions" aria-label="Acciones de campaña" title="Acciones de campaña" aria-expanded="false" data-icon="menu" hidden></button>
         <div class="campaign-actions" id="campaign-actions" aria-label="Acciones de campaña">
@@ -127,7 +130,7 @@
       </div>
       <div id="map-frame" class="map-frame">
         <div id="map" aria-label="Plano interactivo. Usa las flechas para mover el mapa y los botones para cambiar el zoom."></div>
-        <div id="map-label" class="map-label" data-icon="map-pin">Zona asignada · Norte</div>
+        <div id="map-label" class="map-label" data-icon="map-pin" role="status" aria-live="polite" hidden><span id="map-label-text"></span></div>
         <div class="map-controls" aria-label="Controles del mapa">
           <div class="control-stack">
             <button type="button" id="zoom-in" title="Acercar" aria-label="Acercar" data-icon="plus"></button>
@@ -160,7 +163,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <span class="sr-only">Versión </span><span id="site-version">v4.6.0 local</span>
+    <span class="sr-only">Versión </span><span id="site-version">v4.7.0 local</span>
   </footer>
 
   <dialog id="editor" aria-labelledby="editor-title">

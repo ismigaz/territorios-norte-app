@@ -382,7 +382,9 @@ function renderInspector() {
 
 function render() {
   campaigns.render();
-  $('selection-count').textContent = selectedBlocks.size ? `${selectedBlocks.size} ${selectedBlocks.size === 1 ? 'cuadra' : 'cuadras'} seleccionadas` : '';
+  const selectedCount = linkDraft ? linkDraft.ids.size : campaigns.isRecording() ? campaigns.selectedCount() : selectedBlocks.size;
+  $('map-label').hidden = selectedCount === 0;
+  $('map-label-text').textContent = selectedCount === 1 ? '1 cuadra seleccionada' : `${selectedCount} cuadras seleccionadas`;
   renderCampaignActions();
   $('new').disabled = Boolean(drawing) || isSelectingBlocks() || !territoryEditing;
   document.body.classList.toggle('territory-editing', territoryEditing);
@@ -432,11 +434,12 @@ function setCoverageFilter(value) {
 function renderSelectionTray() {
   const picking = isSelectingBlocks();
   const count = linkDraft ? linkDraft.ids.size : campaigns.selectedCount();
-  document.body.classList.toggle('selecting-blocks', picking);
+  const trayVisible = picking && !$('record-dialog').open;
+  document.body.classList.toggle('selecting-blocks', trayVisible);
   const actionsBlocked = Boolean(drawing) || picking || territoryEditing;
   $('block-link-start').disabled = actionsBlocked || !records.blocks.length;
-  $('record-tray').hidden = !picking || $('record-dialog').open;
-  if (!picking || $('record-dialog').open) return;
+  $('record-tray').hidden = !trayVisible;
+  if (!trayVisible) return;
   $('record-count').textContent = count === 1 ? '1 cuadra seleccionada' : `${count} cuadras seleccionadas`;
   $('selection-help').textContent = linkDraft ?
     'Elige las cuadras que quieres compartir.' : 'Elige una o varias cuadras en el mapa o en Barrios.';
@@ -881,6 +884,7 @@ positionPopover($('filter-menu'), $('filter'));
 positionPopover($('new-menu'), $('new'));
 positionPopover($('backup-menu'), $('backup-menu-trigger'), 'start');
 positionPopover($('campaign-actions'), $('campaign-menu-trigger'));
+positionPopover($('campaign-options'), $('campaign-select'));
 $('campaign-actions').addEventListener('toggle', event => {
   $('campaign-menu-trigger').setAttribute('aria-expanded', String(event.newState === 'open'));
 });

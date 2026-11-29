@@ -8,6 +8,9 @@ const preferenceKey = 'territorios-norte.campaign';
 const maximumSelection = 250;
 const bogotaHour = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', hour: 'numeric', hourCycle: 'h23' });
 const readableDate = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', dateStyle: 'medium' });
+const compactDate = value => new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'UTC', day: '2-digit', month: '2-digit', year: '2-digit',
+}).format(new Date(value + 'T00:00:00Z'));
 
 const formatDate = value => readableDate.format(new Date(value + 'T00:00:00Z'));
 const blockCount = n => `${n} ${n === 1 ? 'cuadra' : 'cuadras'}`;
@@ -37,6 +40,27 @@ function period(campaign) {
     `Desde el ${formatDate(campaign.startsOn)}`;
 }
 
+function completionDate(campaign) {
+  if (!campaign || campaign.id === legacy.id) return '';
+  const allBlocks = new Set(blocks().map(block => block.id));
+  if (!allBlocks.size) return '';
+  try {
+    const data = store.read();
+    const covered = new Set(store.coverage(campaign.id).blockIds);
+    if (![...allBlocks].every(id => covered.has(id))) return '';
+    const completed = new Set();
+    const outings = data.outings.filter(outing => outing.campaignId === campaign.id)
+      .sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
+    for (const outing of outings) {
+      outing.blocks.forEach(block => completed.add(block.id));
+      if ([...allBlocks].every(id => completed.has(id))) return outing.day;
+    }
+    return campaign.endsOn ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function alertBox(id, message = '') {
   const el = $(id);
   el.textContent = message;
@@ -61,15 +85,44 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
   const current = () => choices().find(c => c.id === selected);
   const isCovered = item => selected === legacy.id ? Boolean(item.covered) : covered.has(item.id);
 
+  function renderCampaignOptions() {
+    const options = choices().map(campaign => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'campaign-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(campaign.id === selected));
+      const copy = document.createElement('span');
+      copy.className = 'campaign-option-copy';
+      const name = document.createElement('span');
+      name.className = 'campaign-option-name';
+      name.textContent = campaign.name;
+      const date = document.createElement('span');
+      date.className = 'campaign-option-date';
+      const completedOn = completionDate(campaign);
+      date.textContent = campaign.id === legacy.id ? 'Sin fechas registradas' :
+        `Inicio ${compactDate(campaign.startsOn)}${completedOn ? ` · Fin ${compactDate(completedOn)}` : ''}`;
+      copy.append(name, date);
+      const mark = document.createElement('span');
+      mark.className = 'campaign-option-mark';
+      if (campaign.id === selected) icon('check', mark);
+      option.append(copy, mark);
+      option.addEventListener('click', () => {
+        $('campaign-options').hidePopover();
+        void choose(campaign.id);
+      });
+      return option;
+    });
+    $('campaign-options').replaceChildren(...options);
+  }
+
   function render() {
     const campaign = current();
     $('coverage-title').textContent = campaign?.name ?? 'Cobertura';
     const select = $('campaign-select');
     const buttonLock = !loaded || Boolean(draft) || mapBusy();
-    const options = choices().map(c => new Option(c.name, c.id));
-    if (!options.length) options.push(new Option(loaded ? 'Sin campañas' : problem ? 'Sin datos' : 'Cargando…', ''));
-    select.replaceChildren(...options);
-    select.value = selected;
+    $('campaign-current-name').textContent = current()?.name ?? (loaded ? 'Sin campañas' : problem ? 'Sin datos' : 'Cargando…');
+    select.setAttribute('aria-label', current() ? `Campaña: ${current().name}` : 'Seleccionar campaña');
     select.disabled = buttonLock || !choices().length;
     const description = $('campaign-period');
     description.textContent = problem || period(campaign);
@@ -174,7 +227,10 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     update();
   }
 
-  $('campaign-select').addEventListener('change', e => { void choose(e.target.value); });
+  $('campaign-options').addEventListener('toggle', event => {
+    $('campaign-select').setAttribute('aria-expanded', String(event.newState === 'open'));
+    if (event.newState === 'open') renderCampaignOptions();
+  });
   $('campaign-add').addEventListener('click', () => {
     campaignDraft = crypto.randomUUID();
     $('campaign-form').reset();
@@ -226,6 +282,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
       const fileDate = today();
       return {
         campaign: campaign.name,
+        startDate: campaign.id === legacy.id ? '' : compactDate(campaign.startsOn),
         day: formatDate(fileDate),
         fileDate,
         districts: districts(),

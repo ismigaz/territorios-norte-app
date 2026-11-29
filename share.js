@@ -35,10 +35,10 @@ export function outingMessage({ day, shift, blocks, districts }) {
   return [shift ? `${heading} ${shift}` : heading, first, otherDistricts.join(' | ')].filter(Boolean).join('\n');
 }
 
-export function campaignMessage({ campaign, day, blocks, districts, scope }) {
+export function campaignMessage({ campaign, startDate, day, blocks, districts, scope }) {
   const done = blocks.filter(block => block.covered);
   const pending = blocks.filter(block => !block.covered);
-  const lines = [`Campaña: ${singleLine(campaign)}`, `Corte al ${day}`];
+  const lines = [`Campaña: ${singleLine(campaign)}`, ...(startDate ? [`Inicio: ${startDate}`] : []), `Corte al ${day}`];
   if (scope !== 'covered') {
     lines.push('', `Cuadras faltantes (${pending.length} de ${blocks.length})`,
       ...(pending.length ? byDistrict(pending, districts, '• ') : ['Ninguna.']));

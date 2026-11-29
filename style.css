@@ -13,7 +13,7 @@
   --shadow: 0 10px 32px #203b2e20, 0 2px 5px #203b2e10;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
+body { margin: 0; min-width: 0; }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -403,4 +403,50 @@ body.territory-editing .map-label { background: #e8f3e9; border-color: #98bda2; 
 }
 @media (max-width: 375px) {
   .campaign-bar { grid-template-columns: minmax(0, 1fr) 39px; }
+}
+.campaign-select-button {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  min-width: 0; width: 100%; min-height: 42px; padding: 8px 30px 8px 10px;
+  border: 1px solid #ccdcd1; border-radius: 9px; background: #f8fbf8;
+  font-size: 14px; font-weight: 650; text-align: left;
+}
+.campaign-select-button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campaign-select-button::after {
+  content: ''; position: absolute; right: 12px; top: 15px; width: 8px; height: 8px;
+  border-right: 1.7px solid #345b48; border-bottom: 1.7px solid #345b48; transform: rotate(45deg);
+}
+.campaign-select-button:hover { background: #f0f6f1; }
+.campaign-options[popover]:not(:popover-open) { display: none; }
+.campaign-options[popover]:popover-open {
+  position: fixed; inset: auto; z-index: 1200; width: min(340px, calc(100vw - 16px));
+  max-height: min(55dvh, 420px); margin: 0; padding: 6px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow);
+}
+.campaign-option {
+  width: 100%; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center; gap: 10px; padding: 7px 10px; border: 0; border-radius: 9px;
+  background: transparent; text-align: left;
+}
+.campaign-option:hover, .campaign-option[aria-selected="true"] { background: #edf5ee; }
+.campaign-option-copy { min-width: 0; display: grid; gap: 2px; }
+.campaign-option-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
+.campaign-option-date { color: var(--muted); font-size: 12px; font-weight: 450; font-variant-numeric: tabular-nums; }
+.campaign-option-mark { display: grid; place-items: center; color: var(--forest); }
+.campaign-option-mark:empty { display: none; }
+.campaign-option-mark .icon { width: 18px; height: 18px; }
+@media (max-width: 760px) {
+  .campaign-period { display: none !important; }
+  .campaign-select-button { min-height: 40px; font-size: 14px; }
+  .campaign-options[popover]:popover-open { width: min(340px, calc(100vw - 16px)); }
+  .map-panel { height: calc(100dvh - 170px); min-height: 0; }
+  body.selecting-blocks .map-panel { height: calc(100dvh - 240px); min-height: 0; }
+  .map-label { max-width: calc(100% - 66px); white-space: nowrap; }
+  .workspace { min-width: 0; }
+  .map-heading > div { min-width: 0; }
+  .map-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .map-heading > div { max-width: calc(100% - 86px); }
+  .map-actions .button { width: 39px; min-width: 39px; min-height: 39px; padding: 0; font-size: 0; }
+  .map-actions .button .icon { width: 17px; height: 17px; }
 }
