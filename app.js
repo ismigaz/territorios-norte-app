@@ -1,6 +1,6 @@
 import { icon } from './icons.js?v=4.9.3';
 import { setupCampaigns } from './campaigns.js?v=4.9.3';
-import { buildBlockLink, readBlockLink } from './block-links.js';
+import { buildBlockLink, readBlockLink } from './block-links.js?v=4.9.4';
 import { area, containsPoint, isSimple, outsideArea } from './geometry.js';
 import { setupBackup } from './backup.js';
 import { storageKey, store, validateBackup } from './storage.js';
@@ -901,7 +901,7 @@ $('block-link-start').onclick = () => {
   if (!map || drawing || isSelectingBlocks() || territoryEditing) return;
   if (selectedBlocks.size) {
     const ids = records.blocks.filter(block => selectedBlocks.has(block.id)).map(block => block.id);
-    const url = buildBlockLink(location.href, ids, campaigns.currentId());
+    const url = buildBlockLink(location.href, ids);
     if (!url) {
       toast('El enlace es demasiado largo. Comparte las cuadras en grupos más pequeños.');
       return;
@@ -941,7 +941,7 @@ $('record-continue').onclick = () => {
     toast('Selecciona al menos una cuadra disponible.');
     return;
   }
-  const url = buildBlockLink(location.href, ids, campaigns.currentId());
+  const url = buildBlockLink(location.href, ids);
   if (!url) {
     toast('El enlace es demasiado largo. Comparte las cuadras en grupos más pequeños.');
     return;
@@ -1041,7 +1041,7 @@ async function initialize() {
   initMap();
   render();
   await readState();
-  await campaigns.refresh(linked?.campaign);
+  await campaigns.refresh();
   if (linked) focusBlockLink();
 }
 
