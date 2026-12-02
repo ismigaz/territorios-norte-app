@@ -1,20 +1,11 @@
-# Personas en el mapa
+# Territorios Norte
 
-Editor de territorios con los puntos de ancianos (azul) y siervos ministeriales (morado). Incluye Norte, Bosque Oriental y Guaimaral y permite dibujar y editar polígonos, consultar quiénes quedan dentro y ver los conteos por grupo.
+Versión para GitHub Pages. La aplicación guarda el mapa, las campañas, las salidas y la cobertura en el almacenamiento local del navegador.
 
-## Uso
+1. Abre la aplicación, toca el ícono de Territorios Norte arriba a la izquierda y elige **Importar respaldo** para cargar el JSON.
+2. Registra las salidas en el navegador.
+3. Exporta un respaldo y pásalo a las personas que deban incorporarlo a su copia.
 
-Abre `index.html` directamente o usa GitHub Pages desde la raíz de `main`. El HTML incluye los estilos, las bibliotecas y los datos iniciales; el fondo de OpenStreetMap necesita internet.
+Un JSON inicial puede contener solo el territorio. Los respaldos exportados desde la app incluyen también las campañas, las salidas y la cobertura. La importación combina los registros. Si ambas copias tienen ediciones diferentes del mapa, puedes elegir la que quieres conservar.
 
-Los cambios se guardan en `localStorage` de cada navegador, con la clave `fiddo-personas-territorios-v1`. Usa **Exportar copia** e **Importar copia** para respaldarlos o moverlos entre dispositivos. No se sincronizan con Google Maps ni con otros usuarios.
-
-## Restaurar la aplicación anterior
-
-El estado anterior completo está en el commit `af4d41fc06fdbcc66fa81d4f42d2f311a5b55324` (Compartir cuadras sin campaña). Para restaurar la app anterior, revierte el commit que reemplaza este editor. Los archivos de aquella app se conservan y el nuevo editor usa una clave de almacenamiento diferente.
-
-## Alojamiento
-
-- GitHub Pages: https://ismigaz.github.io/territorios-norte-app/
-- Site privado: https://personas-territorios-norte.ismigaz2.chatgpt.site
-
-La publicación de GitHub Pages y el código de este repositorio son públicos.
+Para publicar, configura GitHub Pages desde la raíz de la rama `main`. La aplicación se sirve como HTML, CSS y JavaScript, sin compilación.
