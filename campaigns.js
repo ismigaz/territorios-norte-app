@@ -12,6 +12,21 @@ const compactDate = value => new Intl.DateTimeFormat('es-CO', {
   timeZone: 'UTC', day: '2-digit', month: '2-digit', year: '2-digit',
 }).format(new Date(value + 'T00:00:00Z'));
 
+const daysBefore = (day, days) => {
+  const date = new Date(day + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+};
+
+function outingDateRange(campaign) {
+  if (!campaign || campaign.id === legacy.id) return { min: '', max: '', available: false };
+  const now = today();
+  const recentLimit = daysBefore(now, 15);
+  const min = campaign.startsOn > recentLimit ? campaign.startsOn : recentLimit;
+  const max = campaign.endsOn && campaign.endsOn < now ? campaign.endsOn : now;
+  return { min, max, available: min <= max };
+}
+
 const formatDate = value => readableDate.format(new Date(value + 'T00:00:00Z'));
 const blockCount = n => `${n} ${n === 1 ? 'cuadra' : 'cuadras'}`;
 const suggestedShift = day => day === today() ? (Number(bogotaHour.format(new Date())) < 12 ? 'AM' : 'PM') : '';
@@ -130,7 +145,7 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
     $('campaign-add').disabled = buttonLock;
     $('record-history').disabled = buttonLock || !campaign || hasSelectedBlocks();
     $('campaign-share').disabled = buttonLock || !campaign || hasSelectedBlocks();
-    $('record-start').disabled = buttonLock || !campaign || campaign.id === legacy.id || campaign.startsOn > today();
+    $('record-start').disabled = buttonLock || !campaign || campaign.id === legacy.id || campaign.startsOn > today() || !outingDateRange(campaign).available;
 
   }
 
@@ -193,8 +208,11 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
   function start(ids = []) {
     if ($('record-start').disabled) return;
     const campaign = current();
+    const range = outingDateRange(campaign);
+    if (!range.available) return;
     const now = today();
-    const day = campaign.endsOn && campaign.endsOn < now ? campaign.endsOn : now;
+    const suggestedDay = campaign.endsOn && campaign.endsOn < now ? campaign.endsOn : now;
+    const day = suggestedDay < range.min ? range.min : suggestedDay > range.max ? range.max : suggestedDay;
     const currentIds = new Set(blocks().map(block => block.id));
     draft = {
       id: crypto.randomUUID(),
@@ -327,8 +345,11 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
   function review() {
     if (!draft?.ids.size) return;
     $('record-campaign').textContent = `${draft.campaign.name} · ${period(draft.campaign)}`;
-    $('record-date').min = draft.campaign.startsOn;
-    $('record-date').max = draft.campaign.endsOn && draft.campaign.endsOn < today() ? draft.campaign.endsOn : today();
+    const range = outingDateRange(draft.campaign);
+    if (!range.available) return;
+    draft.day = draft.day < range.min ? range.min : draft.day > range.max ? range.max : draft.day;
+    $('record-date').min = range.min;
+    $('record-date').max = range.max;
     $('record-date').value = draft.day;
     $('record-shift').value = draft.shift;
     $('record-participant').value = draft.participant;
@@ -362,6 +383,11 @@ export function setupCampaigns({ blocks, districts, refreshMap, hasLegacy, mapBu
       participant: $('record-participant').value,
       blockIds: [...ids],
     };
+    const range = outingDateRange(campaign);
+    if (!range.available || formData.day < range.min || formData.day > range.max) {
+      alertBox('record-error', 'La fecha debe estar entre los últimos 15 días y hoy, dentro del período de la campaña.');
+      return;
+    }
     setFormBusy(form, true);
     let entry;
     try {
